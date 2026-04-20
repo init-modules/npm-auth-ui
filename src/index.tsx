@@ -8,7 +8,13 @@ import {
 	getAuthActionErrorMessage,
 	type AuthRuntimeBaseState,
 } from "@init-modules/auth";
-import * as Dialog from "@radix-ui/react-dialog";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from "@init-modules/ui";
 import clsx from "clsx";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 import z from "zod";
@@ -506,28 +512,31 @@ export const AuthDialog = <
 		onSuccess={onSuccess}
 		role={role}
 		renderFrame={({ open, onOpenChange, title, description, children }) => (
-			<Dialog.Root open={open} onOpenChange={onOpenChange}>
-				<Dialog.Portal>
-					<Dialog.Overlay className="fixed inset-0 z-50 bg-black/68 backdrop-blur-sm" />
-					<Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(440px,calc(100vw-1.5rem))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.45rem] border border-white/12 bg-[linear-gradient(180deg,rgba(8,16,30,0.98),rgba(4,10,20,0.99))] p-0 text-white shadow-[0_32px_120px_rgba(0,0,0,0.5)] outline-none backdrop-blur-2xl">
-						{title || description ? (
-							<div className="border-b border-white/12 px-6 pb-4 pt-5 text-left">
-								{title ? (
-									<Dialog.Title className="text-[1.15rem] font-semibold tracking-[-0.03em] text-white">
-										{title}
-									</Dialog.Title>
-								) : null}
-								{description ? (
-									<Dialog.Description className="max-w-[25rem] text-sm leading-6 text-white/56">
-										{description}
-									</Dialog.Description>
-								) : null}
-							</div>
-						) : null}
-						{children}
-					</Dialog.Content>
-				</Dialog.Portal>
-			</Dialog.Root>
+			<Dialog open={open} onOpenChange={onOpenChange}>
+				<DialogContent
+					className="overflow-hidden rounded-[1.45rem] border-white/12 bg-[linear-gradient(180deg,rgba(8,16,30,0.98),rgba(4,10,20,0.99))] p-0 text-white shadow-[0_32px_120px_rgba(0,0,0,0.5)] backdrop-blur-2xl"
+					style={{
+						maxWidth: "440px",
+						width: "min(440px, calc(100vw - 1.5rem))",
+					}}
+				>
+					{title || description ? (
+						<DialogHeader className="border-b border-white/12 px-6 pb-4 pt-5 text-left">
+							{title ? (
+								<DialogTitle className="text-[1.15rem] font-semibold tracking-[-0.03em] text-white">
+									{title}
+								</DialogTitle>
+							) : null}
+							{description ? (
+								<DialogDescription className="max-w-[25rem] text-sm leading-6 text-white/56">
+									{description}
+								</DialogDescription>
+							) : null}
+						</DialogHeader>
+					) : null}
+					{children}
+				</DialogContent>
+			</Dialog>
 		)}
 		renderLogin={(props) => (
 			<AuthLoginForm
