@@ -4,9 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
 	AuthDialogFrame,
 	type AuthFlowCompletionOptions,
+	type AuthRuntimeBaseState,
 	type AuthRuntimeContextValue,
 	getAuthActionErrorMessage,
-	type AuthRuntimeBaseState,
 } from "@init-modules/auth";
 import {
 	Dialog,
@@ -26,7 +26,9 @@ export type AuthUiRuntime<
 	User = unknown,
 	Role = string,
 > = AuthRuntimeContextValue<State, User, Role> & {
-	completeAuthFlow: (options?: AuthFlowCompletionOptions<Role>) => Promise<void>;
+	completeAuthFlow: (
+		options?: AuthFlowCompletionOptions<Role>,
+	) => Promise<void>;
 };
 
 type AuthUiCommonProps<Role = string> = AuthFlowCompletionOptions<Role> & {
@@ -103,11 +105,7 @@ const errorClassName =
 const FieldError = ({ message }: { message?: string }) =>
 	message ? <p className="text-sm text-red-200">{message}</p> : null;
 
-const LoginInner = <
-	State extends AuthRuntimeBaseState<User>,
-	User,
-	Role,
->({
+const LoginInner = <State extends AuthRuntimeBaseState<User>, User, Role>({
 	auth,
 	variant = "page",
 	redirectTo,
@@ -128,7 +126,8 @@ const LoginInner = <
 		handleSubmit,
 	} = useFormContext<LoginFormData>();
 	const isDialog = variant === "dialog";
-	const dashboardRedirect = redirectTo === undefined ? "/dashboard" : redirectTo;
+	const dashboardRedirect =
+		redirectTo === undefined ? "/dashboard" : redirectTo;
 
 	const onSubmit = handleSubmit(async (data) => {
 		clearErrors("root");
@@ -291,11 +290,7 @@ export const AuthLoginForm = <
 	);
 };
 
-const RegisterInner = <
-	State extends AuthRuntimeBaseState<User>,
-	User,
-	Role,
->({
+const RegisterInner = <State extends AuthRuntimeBaseState<User>, User, Role>({
 	auth,
 	variant = "page",
 	redirectTo,
@@ -316,7 +311,8 @@ const RegisterInner = <
 		handleSubmit,
 	} = useFormContext<RegisterFormData>();
 	const isDialog = variant === "dialog";
-	const dashboardRedirect = redirectTo === undefined ? "/dashboard" : redirectTo;
+	const dashboardRedirect =
+		redirectTo === undefined ? "/dashboard" : redirectTo;
 
 	const onSubmit = handleSubmit(async (data) => {
 		clearErrors("root");

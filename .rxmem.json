@@ -1,7 +1,7 @@
 {
-  "project_slug": "auth-ui",
-  "name": "@init-modules/auth-ui",
-  "entry_type": "package",
-  "scope": "package:@init-modules/auth-ui",
-  "package_name": "@init-modules/auth-ui"
+	"project_slug": "auth-ui",
+	"name": "@init-modules/auth-ui",
+	"entry_type": "package",
+	"scope": "package:@init-modules/auth-ui",
+	"package_name": "@init-modules/auth-ui"
 }
