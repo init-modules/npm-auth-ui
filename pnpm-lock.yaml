@@ -27,10 +27,10 @@ importers:
         specifier: ^4.1.13
         version: 4.3.6
     devDependencies:
-      '@init-modules/auth':
+      '@init/auth':
         specifier: file:../auth
         version: file:../auth(next@16.0.8(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(react@19.2.5)
-      '@init-modules/ui':
+      '@init/ui':
         specifier: file:../../ui-foundation/ui
         version: file:../../ui-foundation/ui(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       '@types/node':
@@ -227,7 +227,7 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@init-modules/auth@file:../auth':
+  '@init/auth@file:../auth':
     resolution: {directory: ../auth, type: directory}
     peerDependencies:
       next: ^16.0.0
@@ -236,7 +236,7 @@ packages:
       next:
         optional: true
 
-  '@init-modules/ui@file:../../ui-foundation/ui':
+  '@init/ui@file:../../ui-foundation/ui':
     resolution: {directory: ../../ui-foundation/ui, type: directory}
     peerDependencies:
       react: ^19.0.0
@@ -1042,7 +1042,7 @@ snapshots:
   '@img/sharp-win32-x64@0.34.5':
     optional: true
 
-  '@init-modules/auth@file:../auth(next@16.0.8(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(react@19.2.5)':
+  '@init/auth@file:../auth(next@16.0.8(react-dom@19.2.5(react@19.2.5))(react@19.2.5))(react@19.2.5)':
     dependencies:
       axios: 1.15.2
       js-cookie: 3.0.5
@@ -1053,7 +1053,7 @@ snapshots:
     transitivePeerDependencies:
       - debug
 
-  '@init-modules/ui@file:../../ui-foundation/ui(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)':
+  '@init/ui@file:../../ui-foundation/ui(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)':
     dependencies:
       '@radix-ui/react-accordion': 1.2.12(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)
       '@radix-ui/react-dialog': 1.1.15(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.5(react@19.2.5))(react@19.2.5)

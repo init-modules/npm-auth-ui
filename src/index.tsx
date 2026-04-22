@@ -11,14 +11,14 @@ import {
 	type AuthRuntimeBaseState,
 	type AuthRuntimeContextValue,
 	getAuthActionErrorMessage,
-} from "@init-modules/auth";
+} from "@init/auth";
 import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@init-modules/ui";
+} from "@init/ui";
 import clsx from "clsx";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 import z from "zod";
