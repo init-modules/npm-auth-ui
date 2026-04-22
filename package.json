@@ -24,8 +24,10 @@
 	"devDependencies": {
 		"@init-modules/auth": "file:../auth",
 		"@init-modules/ui": "file:../../ui-foundation/ui",
+		"@types/node": "^20.19.39",
 		"@types/react": "^19.2.14",
 		"@types/react-dom": "^19.2.3",
+		"next": "16.0.8",
 		"typescript": "^5.9.3"
 	}
 }

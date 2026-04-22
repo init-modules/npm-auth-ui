@@ -1,8 +1,12 @@
 "use client";
 
+import type React from "react";
+import { useState } from "react";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
 	AuthDialogFrame,
+	type AuthDialogBodyRenderProps,
 	type AuthFlowCompletionOptions,
 	type AuthRuntimeBaseState,
 	type AuthRuntimeContextValue,
@@ -70,6 +74,27 @@ const registerSchema = z
 
 type LoginFormData = z.infer<typeof loginSchema>;
 type RegisterFormData = z.infer<typeof registerSchema>;
+
+const forgotPasswordSchema = z.object({
+	email: z.email({ message: "Введите корректный адрес электронной почты" }),
+});
+
+const resetPasswordSchema = z
+	.object({
+		email: z.email({ message: "Введите корректный адрес электронной почты" }),
+		token: z.string().min(1, { message: "Токен сброса обязателен" }),
+		password: z
+			.string()
+			.min(8, { message: "Пароль должен содержать минимум 8 символов" }),
+		password_confirmation: z.string(),
+	})
+	.refine((data) => data.password === data.password_confirmation, {
+		message: "Пароли не совпадают",
+		path: ["password_confirmation"],
+	});
+
+type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
+type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 const GoogleIcon = ({ className }: { className?: string }) => (
 	<svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
@@ -479,6 +504,266 @@ export const AuthRegisterForm = <
 	);
 };
 
+export const AuthForgotPasswordForm = <
+	State extends AuthRuntimeBaseState<User>,
+	User,
+	Role,
+>({
+	auth,
+	variant = "page",
+	redirectTo,
+}: AuthUiCommonProps<Role> & {
+	auth: AuthUiRuntime<State, User, Role>;
+}) => {
+	const methods = useForm<ForgotPasswordFormData>({
+		resolver: zodResolver(forgotPasswordSchema),
+	});
+	const {
+		register,
+		formState: { errors, isSubmitting },
+		setError,
+		clearErrors,
+		handleSubmit,
+	} = methods;
+	const isDialog = variant === "dialog";
+	const [sentTo, setSentTo] = useState<string | null>(null);
+	const onSubmit = handleSubmit(async (data) => {
+		clearErrors("root");
+
+		try {
+			const resetUrl = new URL(
+				redirectTo ?? "/reset-password",
+				window.location.origin,
+			);
+			await auth.requestPasswordReset({
+				email: data.email,
+				url: resetUrl.toString(),
+			});
+			setSentTo(data.email);
+		} catch (error) {
+			setError("root", {
+				message: getAuthActionErrorMessage(error, "password-reset"),
+			});
+		}
+	});
+
+	return (
+		<FormProvider {...methods}>
+			<form
+				onSubmit={onSubmit}
+				className={clsx(
+					"flex w-full flex-col gap-5",
+					isDialog ? "px-6 py-5" : "mx-auto max-w-md px-4 py-12",
+				)}
+			>
+				<div className="flex flex-col items-center gap-2 text-center">
+					<h1 className="text-[1.9rem] font-semibold leading-none tracking-[-0.05em] text-white">
+						Восстановление пароля
+					</h1>
+					<p className="max-w-[20rem] text-sm leading-6 text-white/54">
+						Укажите почту, и мы отправим ссылку для сброса пароля
+					</p>
+				</div>
+				{sentTo ? (
+					<p className="rounded-[1rem] border border-emerald-300/20 bg-emerald-300/8 px-4 py-3 text-sm text-emerald-100">
+						Инструкция отправлена на {sentTo}
+					</p>
+				) : null}
+				{errors.root?.message ? (
+					<p className={errorClassName}>{errors.root.message}</p>
+				) : null}
+				<label className="grid gap-2 text-sm font-semibold text-white/88">
+					Электронная почта
+					<input
+						type="email"
+						placeholder="email@example.com"
+						className={inputClassName}
+						{...register("email")}
+					/>
+					<FieldError message={errors.email?.message} />
+				</label>
+				<button
+					type="submit"
+					disabled={isSubmitting}
+					className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[1rem] bg-white/10 text-sm font-semibold text-white transition hover:bg-white/16 disabled:cursor-not-allowed disabled:opacity-60"
+				>
+					{isSubmitting ? (
+						<>
+							<Spinner />
+							Отправляем...
+						</>
+					) : (
+						"Отправить ссылку"
+					)}
+				</button>
+				<a
+					href="/login"
+					className="text-center text-sm text-white/48 underline decoration-white/20 underline-offset-4 hover:text-white"
+				>
+					Вернуться ко входу
+				</a>
+			</form>
+		</FormProvider>
+	);
+};
+
+export const AuthResetPasswordForm = <
+	State extends AuthRuntimeBaseState<User>,
+	User,
+	Role,
+>({
+	auth,
+	variant = "page",
+	redirectTo,
+	refreshOnSuccess,
+	onSuccess,
+	token,
+	email,
+}: AuthUiCommonProps<Role> & {
+	auth: AuthUiRuntime<State, User, Role>;
+	token?: string | null;
+	email?: string | null;
+}) => {
+	const methods = useForm<ResetPasswordFormData>({
+		resolver: zodResolver(resetPasswordSchema),
+		defaultValues: {
+			email: email ?? "",
+			token: token ?? "",
+			password: "",
+			password_confirmation: "",
+		},
+	});
+	const {
+		register,
+		formState: { errors, isSubmitting },
+		setError,
+		clearErrors,
+		handleSubmit,
+	} = methods;
+	const isDialog = variant === "dialog";
+	const onSubmit = handleSubmit(async (data) => {
+		clearErrors("root");
+
+		try {
+			await auth.restorePassword(data);
+			await auth.completeAuthFlow({
+				redirectTo: redirectTo ?? "/login",
+				refreshOnSuccess,
+				onSuccess,
+			});
+		} catch (error) {
+			setError("root", {
+				message: getAuthActionErrorMessage(error, "password-reset"),
+			});
+		}
+	});
+
+	return (
+		<FormProvider {...methods}>
+			<form
+				onSubmit={onSubmit}
+				className={clsx(
+					"flex w-full flex-col gap-5",
+					isDialog ? "px-6 py-5" : "mx-auto max-w-md px-4 py-12",
+				)}
+			>
+				<div className="flex flex-col items-center gap-2 text-center">
+					<h1 className="text-[1.9rem] font-semibold leading-none tracking-[-0.05em] text-white">
+						Новый пароль
+					</h1>
+					<p className="max-w-[20rem] text-sm leading-6 text-white/54">
+						Введите данные из письма и задайте новый пароль
+					</p>
+				</div>
+				{errors.root?.message ? (
+					<p className={errorClassName}>{errors.root.message}</p>
+				) : null}
+				<label className="grid gap-2 text-sm font-semibold text-white/88">
+					Электронная почта
+					<input
+						type="email"
+						placeholder="email@example.com"
+						className={inputClassName}
+						{...register("email")}
+					/>
+					<FieldError message={errors.email?.message} />
+				</label>
+				<label className="grid gap-2 text-sm font-semibold text-white/88">
+					Токен
+					<input
+						type="text"
+						placeholder="Токен из письма"
+						className={inputClassName}
+						{...register("token")}
+					/>
+					<FieldError message={errors.token?.message} />
+				</label>
+				<label className="grid gap-2 text-sm font-semibold text-white/88">
+					Пароль
+					<input
+						type="password"
+						placeholder="Пароль"
+						className={inputClassName}
+						{...register("password")}
+					/>
+					<FieldError message={errors.password?.message} />
+				</label>
+				<label className="grid gap-2 text-sm font-semibold text-white/88">
+					Подтверждение пароля
+					<input
+						type="password"
+						placeholder="Подтверждение пароля"
+						className={inputClassName}
+						{...register("password_confirmation")}
+					/>
+					<FieldError message={errors.password_confirmation?.message} />
+				</label>
+				<button
+					type="submit"
+					disabled={isSubmitting}
+					className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[1rem] bg-white/10 text-sm font-semibold text-white transition hover:bg-white/16 disabled:cursor-not-allowed disabled:opacity-60"
+				>
+					{isSubmitting ? (
+						<>
+							<Spinner />
+							Сохраняем...
+						</>
+					) : (
+						"Сохранить пароль"
+					)}
+				</button>
+			</form>
+		</FormProvider>
+	);
+};
+
+export const AuthNoticePage = ({
+	title,
+	description,
+	actionHref = "/login",
+	actionLabel = "Войти",
+}: {
+	title: string;
+	description: string;
+	actionHref?: string;
+	actionLabel?: string;
+}) => (
+	<main className="min-h-screen bg-[#050914] px-4 py-16 text-white">
+		<section className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-md flex-col justify-center">
+			<div className="rounded-[1.5rem] border border-white/12 bg-white/[0.04] p-8">
+				<h1 className="text-3xl font-semibold tracking-[-0.04em]">{title}</h1>
+				<p className="mt-4 text-sm leading-6 text-white/58">{description}</p>
+				<a
+					href={actionHref}
+					className="mt-6 inline-flex h-11 items-center justify-center rounded-[1rem] bg-white/10 px-5 text-sm font-semibold text-white transition hover:bg-white/16"
+				>
+					{actionLabel}
+				</a>
+			</div>
+		</section>
+	</main>
+);
+
 export const AuthDialog = <
 	State extends AuthRuntimeBaseState<User>,
 	User,
@@ -507,7 +792,7 @@ export const AuthDialog = <
 		refreshOnSuccess={refreshOnSuccess}
 		onSuccess={onSuccess}
 		role={role}
-		renderFrame={({ open, onOpenChange, title, description, children }) => (
+		renderFrame={({ open, onOpenChange, title, description, children }: { open: boolean; onOpenChange: (open: boolean) => void; title?: string; description?: string; children: React.ReactNode }) => (
 			<Dialog open={open} onOpenChange={onOpenChange}>
 				<DialogContent
 					className="overflow-hidden rounded-[1.45rem] border-white/12 bg-[linear-gradient(180deg,rgba(8,16,30,0.98),rgba(4,10,20,0.99))] p-0 text-white shadow-[0_32px_120px_rgba(0,0,0,0.5)] backdrop-blur-2xl"
@@ -534,7 +819,7 @@ export const AuthDialog = <
 				</DialogContent>
 			</Dialog>
 		)}
-		renderLogin={(props) => (
+		renderLogin={(props: AuthDialogBodyRenderProps<Role>) => (
 			<AuthLoginForm
 				auth={auth}
 				variant="dialog"
@@ -546,7 +831,7 @@ export const AuthDialog = <
 				onSwitchToRegister={props.onSwitch}
 			/>
 		)}
-		renderRegister={(props) => (
+		renderRegister={(props: AuthDialogBodyRenderProps<Role>) => (
 			<AuthRegisterForm
 				auth={auth}
 				variant="dialog"
