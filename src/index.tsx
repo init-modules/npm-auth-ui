@@ -1,12 +1,9 @@
 "use client";
 
-import type React from "react";
-import { useState } from "react";
-
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-	AuthDialogFrame,
 	type AuthDialogBodyRenderProps,
+	AuthDialogFrame,
 	type AuthFlowCompletionOptions,
 	type AuthRuntimeBaseState,
 	type AuthRuntimeContextValue,
@@ -20,6 +17,8 @@ import {
 	DialogTitle,
 } from "@init/ui";
 import clsx from "clsx";
+import type React from "react";
+import { useState } from "react";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 import z from "zod";
 
@@ -129,6 +128,43 @@ const errorClassName =
 
 const FieldError = ({ message }: { message?: string }) =>
 	message ? <p className="text-sm text-red-200">{message}</p> : null;
+
+const buildSiblingAuthHref = (route: string, redirectTo?: string | null) => {
+	const normalizedRoute = route.replace(/^\/+/, "");
+
+	if (!redirectTo) {
+		return normalizedRoute;
+	}
+
+	const params = new URLSearchParams({ redirectTo });
+
+	return `${normalizedRoute}?${params.toString()}`;
+};
+
+const buildPasswordResetUrl = () => {
+	const pathname = window.location.pathname.replace(
+		/\/forgot-password\/?$/,
+		"/reset-password",
+	);
+
+	return new URL(pathname, window.location.origin);
+};
+
+const buildCurrentAuthHref = (route: string, redirectTo?: string | null) => {
+	const normalizedRoute = route.replace(/^\/+/, "");
+	const pathname = window.location.pathname.replace(
+		/\/[^/]*\/?$/,
+		`/${normalizedRoute}`,
+	);
+
+	if (!redirectTo) {
+		return pathname;
+	}
+
+	const params = new URLSearchParams({ redirectTo });
+
+	return `${pathname}?${params.toString()}`;
+};
 
 const LoginInner = <State extends AuthRuntimeBaseState<User>, User, Role>({
 	auth,
@@ -243,7 +279,7 @@ const LoginInner = <State extends AuthRuntimeBaseState<User>, User, Role>({
 				<span className="flex items-center justify-between gap-3">
 					Пароль
 					<a
-						href="/forgot-password"
+						href={buildSiblingAuthHref("forgot-password", redirectTo)}
 						className="text-xs font-normal text-white/62 decoration-white/24 hover:text-white hover:underline"
 					>
 						Забыли пароль?
@@ -286,7 +322,7 @@ const LoginInner = <State extends AuthRuntimeBaseState<User>, User, Role>({
 						Создать
 					</button>
 				) : (
-					<a href="/register">Создать</a>
+					<a href={buildSiblingAuthHref("register", redirectTo)}>Создать</a>
 				)}
 			</p>
 		</form>
@@ -475,7 +511,7 @@ const RegisterInner = <State extends AuthRuntimeBaseState<User>, User, Role>({
 						Войти
 					</button>
 				) : (
-					<a href="/login">Войти</a>
+					<a href={buildSiblingAuthHref("login", redirectTo)}>Войти</a>
 				)}
 			</p>
 		</form>
@@ -531,15 +567,12 @@ export const AuthForgotPasswordForm = <
 		clearErrors("root");
 
 		try {
-			const resetUrl = new URL(
-				redirectTo ?? "/reset-password",
-				window.location.origin,
-			);
-			await auth.requestPasswordReset({
+			const resetUrl = buildPasswordResetUrl();
+			const response = await auth.requestPasswordReset({
 				email: data.email,
 				url: resetUrl.toString(),
 			});
-			setSentTo(data.email);
+			setSentTo(response.message);
 		} catch (error) {
 			setError("root", {
 				message: getAuthActionErrorMessage(error, "password-reset"),
@@ -566,7 +599,7 @@ export const AuthForgotPasswordForm = <
 				</div>
 				{sentTo ? (
 					<p className="rounded-[1rem] border border-emerald-300/20 bg-emerald-300/8 px-4 py-3 text-sm text-emerald-100">
-						Инструкция отправлена на {sentTo}
+						{sentTo}
 					</p>
 				) : null}
 				{errors.root?.message ? (
@@ -597,10 +630,10 @@ export const AuthForgotPasswordForm = <
 					)}
 				</button>
 				<a
-					href="/login"
+					href={buildSiblingAuthHref("login", redirectTo)}
 					className="text-center text-sm text-white/48 underline decoration-white/20 underline-offset-4 hover:text-white"
 				>
-					Вернуться ко входу
+					Войти
 				</a>
 			</form>
 		</FormProvider>
@@ -647,7 +680,7 @@ export const AuthResetPasswordForm = <
 		try {
 			await auth.restorePassword(data);
 			await auth.completeAuthFlow({
-				redirectTo: redirectTo ?? "/login",
+				redirectTo: buildCurrentAuthHref("login", redirectTo),
 				refreshOnSuccess,
 				onSuccess,
 			});
@@ -709,10 +742,10 @@ export const AuthResetPasswordForm = <
 					<FieldError message={errors.password?.message} />
 				</label>
 				<label className="grid gap-2 text-sm font-semibold text-white/88">
-					Подтверждение пароля
+					Подтвердите пароль
 					<input
 						type="password"
-						placeholder="Подтверждение пароля"
+						placeholder="Подтвердите пароль"
 						className={inputClassName}
 						{...register("password_confirmation")}
 					/>
@@ -729,7 +762,7 @@ export const AuthResetPasswordForm = <
 							Сохраняем...
 						</>
 					) : (
-						"Сохранить пароль"
+						"Сбросить пароль"
 					)}
 				</button>
 			</form>
@@ -792,7 +825,19 @@ export const AuthDialog = <
 		refreshOnSuccess={refreshOnSuccess}
 		onSuccess={onSuccess}
 		role={role}
-		renderFrame={({ open, onOpenChange, title, description, children }: { open: boolean; onOpenChange: (open: boolean) => void; title?: string; description?: string; children: React.ReactNode }) => (
+		renderFrame={({
+			open,
+			onOpenChange,
+			title,
+			description,
+			children,
+		}: {
+			open: boolean;
+			onOpenChange: (open: boolean) => void;
+			title?: string;
+			description?: string;
+			children: React.ReactNode;
+		}) => (
 			<Dialog open={open} onOpenChange={onOpenChange}>
 				<DialogContent
 					className="overflow-hidden rounded-[1.45rem] border-white/12 bg-[linear-gradient(180deg,rgba(8,16,30,0.98),rgba(4,10,20,0.99))] p-0 text-white shadow-[0_32px_120px_rgba(0,0,0,0.5)] backdrop-blur-2xl"
