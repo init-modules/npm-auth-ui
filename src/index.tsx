@@ -566,14 +566,21 @@ export const AuthForgotPasswordForm = <
 	const onSubmit = handleSubmit(async (data) => {
 		clearErrors("root");
 
-		try {
-			const resetUrl = buildPasswordResetUrl();
-			const response = await auth.requestPasswordReset({
-				email: data.email,
-				url: resetUrl.toString(),
-			});
-			setSentTo(response.message);
-		} catch (error) {
+			try {
+				const resetUrl = buildPasswordResetUrl();
+				const response = await auth.requestPasswordReset({
+					email: data.email,
+					url: resetUrl.toString(),
+				});
+				const message =
+					typeof response === "object" &&
+					response !== null &&
+					"message" in response &&
+					typeof response.message === "string"
+						? response.message
+						: data.email;
+				setSentTo(message);
+			} catch (error) {
 			setError("root", {
 				message: getAuthActionErrorMessage(error, "password-reset"),
 			});
